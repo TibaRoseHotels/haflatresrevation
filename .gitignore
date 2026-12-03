@@ -1,0 +1,14 @@
+# Environment configs containing real deployment URLs
+app/env/dev.json
+app/env/staging.json
+app/env/prod.json
+
+# Firebase project binding
+.firebaserc
+.firebase/
+
+# Flutter build & tool outputs
+app/build/
+app/.dart_tool/
+app/.flutter-plugins-dependencies
+.DS_Store

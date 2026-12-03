@@ -1,0 +1,35 @@
+{
+    "name": "حجز حفلة رأس السنة - فندق تيباروز النزهة",
+    "short_name": "NYE Tiba Rose",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#14110A",
+    "theme_color": "#8A6D1D",
+    "description": "Tiba Rose El Nozha New Year's Eve Booking & Gate Check-in System",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
