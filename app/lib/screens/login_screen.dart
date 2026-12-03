@@ -34,6 +34,8 @@ class _LoginScreenState extends State<LoginScreen> {
       await AppScope.authOf(context, listen: false).login(_user.text.trim(), _pass.text);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = context.t('تعذر تسجيل الدخول، حاول مرة أخرى', 'Sign-in failed, please retry'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

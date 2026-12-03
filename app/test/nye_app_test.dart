@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -95,11 +96,32 @@ void main() {
       expect(store.value, isNull);
     });
 
-    test('ApiClient throws BAD_RESPONSE on non-JSON server HTML output', () async {
-      final mockHttp = MockClient((_) async => http.Response('<html>Error</html>', 200));
-      final api = ApiClient(client: mockHttp, baseUrl: 'https://example.test/exec');
+    test('ApiClient distinguishes TIMEOUT, NETWORK, SERVER_ERROR, and BAD_RESPONSE', () async {
+      final timeoutClient = MockClient((_) async => throw TimeoutException('slow'));
+      final apiTimeout = ApiClient(client: timeoutClient, baseUrl: 'https://example.test/exec');
       expect(
-        () => api.call('prices'),
+        () => apiTimeout.call('login'),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'TIMEOUT')),
+      );
+
+      final netClient = MockClient((_) async => throw http.ClientException('offline'));
+      final apiNet = ApiClient(client: netClient, baseUrl: 'https://example.test/exec');
+      expect(
+        () => apiNet.call('login'),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'NETWORK')),
+      );
+
+      final srvClient = MockClient((_) async => http.Response('Internal Error', 500));
+      final apiSrv = ApiClient(client: srvClient, baseUrl: 'https://example.test/exec');
+      expect(
+        () => apiSrv.call('login'),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'SERVER_ERROR')),
+      );
+
+      final htmlClient = MockClient((_) async => http.Response('<html>Error</html>', 200));
+      final apiHtml = ApiClient(client: htmlClient, baseUrl: 'https://example.test/exec');
+      expect(
+        () => apiHtml.call('prices'),
         throwsA(isA<ApiException>().having((e) => e.code, 'code', 'BAD_RESPONSE')),
       );
     });

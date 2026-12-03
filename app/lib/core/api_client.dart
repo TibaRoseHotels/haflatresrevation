@@ -26,6 +26,8 @@ class ApiClient {
   String lang = 'ar';
   void Function()? onUnauthorized;
 
+  static const _timeout = Duration(seconds: 40);
+
   Future<dynamic> call(String action, [Map<String, dynamic>? params]) async {
     if (_baseUrl.isEmpty) {
       throw ApiException(
@@ -40,22 +42,28 @@ class ApiClient {
       if (!kIsWeb) req.followRedirects = false;
 
       var res = await http.Response.fromStream(
-        await _client.send(req).timeout(const Duration(seconds: 25)),
+        await _client.send(req).timeout(_timeout),
       );
       if (!kIsWeb && {301, 302, 303, 307, 308}.contains(res.statusCode)) {
         final loc = res.headers['location'];
         if (loc == null) {
-          throw ApiException('NETWORK', lang == 'en' ? 'Unexpected redirect from server' : 'رد غير متوقع من الخادم');
+          throw ApiException('SERVER_ERROR', lang == 'en' ? 'Unexpected redirect from server' : 'رد غير متوقع من الخادم');
         }
-        res = await _client.get(Uri.parse(loc)).timeout(const Duration(seconds: 25));
+        res = await _client.get(Uri.parse(loc)).timeout(_timeout);
       }
-      if (res.statusCode >= 500) {
-        throw ApiException('SERVER_ERROR', lang == 'en' ? 'Server error (${res.statusCode})' : 'خطأ في الخادم (${res.statusCode})');
+      if (res.statusCode >= 400) {
+        throw ApiException(
+          'SERVER_ERROR',
+          lang == 'en' ? 'Server error (${res.statusCode}), please try again' : 'خطأ من الخادم (${res.statusCode})، حاول مرة أخرى',
+        );
       }
       final rawBody = utf8.decode(res.bodyBytes);
       final decoded = jsonDecode(rawBody);
       if (decoded is! Map<String, dynamic>) {
-        throw ApiException('BAD_RESPONSE', lang == 'en' ? 'Invalid server response' : 'استجابة غير صالحة من الخادم');
+        throw ApiException(
+          'BAD_RESPONSE',
+          lang == 'en' ? 'Invalid response from server' : 'استجابة غير صالحة من الخادم',
+        );
       }
       if (decoded['ok'] == true) return decoded['data'];
       final code = '${decoded['code'] ?? 'ERROR'}';
@@ -65,11 +73,20 @@ class ApiClient {
     } on ApiException {
       rethrow;
     } on TimeoutException {
-      throw ApiException('NETWORK', lang == 'en' ? 'Connection timed out, please retry' : 'انتهت مهلة الاتصال، حاول مرة أخرى');
+      throw ApiException(
+        'TIMEOUT',
+        lang == 'en' ? 'Request timed out, please try again' : 'انتهت مهلة الاتصال بالخادم، حاول مرة أخرى',
+      );
     } on FormatException {
-      throw ApiException('BAD_RESPONSE', lang == 'en' ? 'Unexpected non-JSON response from server' : 'رد غير متوقع من الخادم (تحقق من نشر الباك)');
+      throw ApiException(
+        'BAD_RESPONSE',
+        lang == 'en' ? 'Unexpected non-JSON response from server' : 'خطأ من الخادم (استجابة غير صالحة)',
+      );
     } catch (_) {
-      throw ApiException('NETWORK', lang == 'en' ? 'Unable to reach server, check internet' : 'تعذر الاتصال بالخادم، تأكد من الإنترنت');
+      throw ApiException(
+        'NETWORK',
+        lang == 'en' ? 'Connection failed, check your internet connection' : 'تعذر الاتصال بالخادم، تأكد من اتصال الإنترنت',
+      );
     }
   }
 }
